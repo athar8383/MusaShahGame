@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Solar & Lunar Eclipse Quiz Game</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: url('https://images.unsplash.com/photo-1446776811953-b23d57bd21aa') no-repeat center center fixed;
+      background-size: cover;
+      color: #ffffff;
+      text-align: center;
+      padding: 20px;
+    }
+    h1 { margin-bottom: 5px; }
+    .credit { font-size: 14px; margin-bottom: 15px; color: #e0e0e0; }
+    .topbar { display:flex; justify-content:space-between; gap:10px; max-width:800px; margin:0 auto 10px; }
+    .pill { background: rgba(0,0,0,.45); padding:8px 12px; border-radius:999px; }
+    .quiz-box {
+      background: rgba(28,37,65,0.9);
+      max-width: 800px; margin: auto; padding: 25px; border-radius: 12px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.6);
+    }
+    .question { font-size: 22px; margin-bottom: 12px; }
+    .answers button {
+      display:block; width:100%; padding:12px; margin:10px 0; font-size:16px;
+      border:none; border-radius:8px; cursor:pointer; background:#3a86ff; color:#fff;
+    }
+    .answers button:disabled { opacity:.6; cursor:not-allowed; }
+    .feedback { font-size:56px; margin-top:10px; display:none; }
+    .correct{ color:#4caf50;} .wrong{ color:#ff4d4d; }
+    .nav { margin-top:10px; }
+    .nav-btn { padding:10px 18px; border:none; border-radius:8px; background:#ffbe0b; cursor:pointer; display:none; }
+    .row { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+    .leaderboard { display:none; margin-top:20px; background: rgba(0,0,0,.65); padding:16px; border-radius:10px; max-width:520px; margin-left:auto; margin-right:auto; }
+    .mode { margin:10px auto; max-width:520px; }
+    .chat { display:none; max-width:520px; margin:10px auto; background: rgba(0,0,0,.55); padding:10px; border-radius:10px; }
+    .chat input { width:75%; padding:8px; border-radius:6px; border:none; }
+    .chat button { padding:8px 10px; border-radius:6px; border:none; }
+    .chat ul { list-style:none; padding:0; max-height:120px; overflow:auto; text-align:left; }
+    .timerbar { height:8px; background:#333; border-radius:6px; overflow:hidden; margin:8px 0; }
+    .timerfill { height:100%; width:100%; background:#4caf50; transition:width .2s linear; }
+  </style>
+</head>
+<body>
+
+<audio autoplay loop>
+  <source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_5a6b9c0f5e.mp3" type="audio/mpeg" />
+</audio>
+
+<h1>Solar & Lunar Eclipse Quiz</h1>
+<div class="credit">Made by Syed Musa Shah – Class 5 Orange<br/>Beaconhouse School System</div>
+
+<div class="topbar">
+  <div class="pill" id="scoreBox">Score: 0 / 30</div>
+  <div class="pill" id="coinBox">Coins: 0</div>
+  <div class="pill" id="timeBox">Time: 15s</div>
+</div>
+
+<div class="mode">
+  <label><input type="radio" name="mode" value="offline" checked> Offline</label>
+  <label style="margin-left:10px"><input type="radio" name="mode" value="online"> Online (Multiplayer)</label>
+</div>
+
+<div class="quiz-box">
+  <div class="timerbar"><div class="timerfill" id="timerFill"></div></div>
+  <div class="question" id="question"></div>
+  <div class="answers" id="answers"></div>
+  <div class="feedback" id="feedback"></div>
+  <div class="nav row">
+    <button class="nav-btn" id="prevBtn">Previous</button>
+    <button class="nav-btn" id="nextBtn">Next</button>
+  </div>
+</div>
+
+<div class="leaderboard" id="leaderboard">
+  <h2>🏆 Leaderboard</h2>
+  <ol id="leaderboardList"></ol>
+</div>
+
+<div class="chat" id="chat">
+  <h3>Safe Chat</h3>
+  <ul id="chatList"></ul>
+  <div class="row">
+    <input id="chatInput" placeholder="Type a safe message" />
+    <button id="chatSend">Send</button>
+  </div>
+</div>
+
+<script>
+/*************** DATA ***************/
+const quizData = [
+  {q:"What happens during a solar eclipse?",a:["Moon comes between Earth and Sun","Earth comes between Sun and Moon","Sun disappears forever","Moon breaks"],c:0},
+  {q:"What happens during a lunar eclipse?",a:["Sun blocks Moon","Earth comes between Sun and Moon","Moon blocks Earth","Moon blocks Sun"],c:1},
+  {q:"Which eclipse occurs at full moon?",a:["Solar","Lunar","Both","None"],c:1},
+  {q:"Which eclipse occurs at new moon?",a:["Solar","Lunar","Both","None"],c:0},
+  {q:"Which shadow causes a total eclipse?",a:["Penumbra","Umbra","Antumbra","Reflection"],c:1},
+  {q:"Which eclipse is safe to watch without special glasses?",a:["Solar","Lunar","Both","None"],c:1},
+  {q:"Why does the Moon turn red during a lunar eclipse?",a:["Fire","Dust","Earth’s atmosphere","Sunspots"],c:2},
+  {q:"Which eclipse lasts longer?",a:["Solar","Lunar","Same","None"],c:1},
+  {q:"What phase is the Moon during a solar eclipse?",a:["Full","New","Half","Quarter"],c:1},
+  {q:"What phase is the Moon during a lunar eclipse?",a:["New","Full","Crescent","Half"],c:1},
+  {q:"Which eclipse happens during the day?",a:["Solar","Lunar","Both","None"],c:0},
+  {q:"Which eclipse happens at night?",a:["Solar","Lunar","Both","None"],c:1},
+  {q:"What causes eclipses?",a:["Alignment","Clouds","Wind","Rain"],c:0},
+  {q:"What color can the Moon appear?",a:["Blue","Red","Green","White"],c:1},
+  {q:"What science studies eclipses?",a:["Biology","Astronomy","Chemistry","Physics"],c:1},
+  {q:"What blocks the Sun in solar eclipse?",a:["Earth","Moon","Stars","Clouds"],c:1},
+  {q:"Earth’s shadow on Moon causes?",a:["Solar eclipse","Lunar eclipse","Night","Day"],c:1},
+  {q:"What is penumbra?",a:["Full shadow","Partial shadow","Light","Glow"],c:1},
+  {q:"Annular eclipse looks like?",a:["Dark Sun","Ring of fire","No Sun","Blue Sun"],c:1},
+  {q:"Which eclipse is dangerous to watch?",a:["Solar","Lunar","Both","None"],c:0},
+  {q:"Which body casts shadow in solar eclipse?",a:["Earth","Moon","Sun","Stars"],c:1},
+  {q:"Which eclipse is more visible worldwide?",a:["Solar","Lunar","Both","None"],c:1},
+  {q:"Why eclipses don’t happen monthly?",a:["Tilted orbit","Moon small","Sun far","Earth big"],c:0},
+  {q:"Earth’s shadow shape?",a:["Square","Round","Triangle","Oval"],c:1},
+  {q:"How many eclipses per year?",a:["1","2","Several","None"],c:2},
+  {q:"Which eclipse turns Moon copper-red?",a:["Solar","Lunar","Both","None"],c:1},
+  {q:"What helps predict eclipses?",a:["Guessing","Math","Luck","Weather"],c:1},
+  {q:"Solar eclipse happens at?",a:["New Moon","Full Moon","Half Moon","Any"],c:0},
+  {q:"Lunar eclipse happens at?",a:["New Moon","Full Moon","Any","Half"],c:1},
+  {q:"What is umbra?",a:["Partial shadow","Full shadow","Glow","Light"],c:1}
+];
+
+/*************** STATE ***************/
+let current = 0;
+let score = 0;
+let coins = 0;
+let answers = Array(quizData.length).fill(null);
+let timePerQ = 15;
+let timeLeft = timePerQ;
+let timerId = null;
+let mode = 'offline';
+
+/*************** ELEMENTS ***************/
+const qEl = document.getElementById('question');
+const aEl = document.getElementById('answers');
+const fEl = document.getElementById('feedback');
+const sEl = document.getElementById('scoreBox');
+const cEl = document.getElementById('coinBox');
+const tEl = document.getElementById('timeBox');
+const fillEl = document.getElementById('timerFill');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+
+/*************** TIMER ***************/
+function startTimer(){
+  clearInterval(timerId);
+  timeLeft = timePerQ;
+  updateTimerUI();
+  timerId = setInterval(()=>{
+    timeLeft--;
+    updateTimerUI();
+    if(timeLeft<=0){
+      clearInterval(timerId);
+      lockAndAdvance();
+    }
+  },1000);
+}
+function updateTimerUI(){
+  tEl.innerText = `Time: ${timeLeft}s`;
+  fillEl.style.width = (timeLeft/timePerQ*100)+'%';
+}
+
+/*************** QUIZ ***************/
+function loadQuestion(){
+  const q = quizData[current];
+  qEl.innerText = `Q${current+1}. ${q.q}`;
+  aEl.innerHTML='';
+  q.a.forEach((txt,i)=>{
+    const b=document.createElement('button');
+    b.innerText=txt;
+    b.disabled = answers[current]!==null;
+    b.onclick=()=>selectAnswer(i);
+    aEl.appendChild(b);
+  });
+  fEl.style.display = answers[current]!==null?'block':'none';
+  if(answers[current]!==null){
+    fEl.innerText = answers[current]===q.c?'✔':'✖';
+    fEl.className = 'feedback '+(answers[current]===q.c?'correct':'wrong');
+  }
+  sEl.innerText = `Score: ${score} / 30`;
+  cEl.innerText = `Coins: ${coins}`;
+  prevBtn.style.display = current>0?'inline-block':'none';
+  nextBtn.style.display = answers[current]!==null?'inline-block':'none';
+  startTimer();
+}
+
+function selectAnswer(i){
+  if(answers[current]!==null) return;
+  answers[current]=i;
+  if(i===quizData[current].c){ score++; coins+=10; }
+  else { coins+=2; }
+  clearInterval(timerId);
+  loadQuestion();
+}
+
+function lockAndAdvance(){
+  if(answers[current]===null){ answers[current]=-1; coins+=1; }
+  nextBtn.style.display='inline-block';
+}
+
+nextBtn.onclick=()=>{
+  if(current<quizData.length-1){ current++; loadQuestion(); }
+  else finishQuiz();
+};
+prevBtn.onclick=()=>{ if(current>0){ current--; loadQuestion(); } };
+
+/*************** LEADERBOARD ***************/
+function finishQuiz(){
+  const name = prompt('Enter your name:'); if(!name) return;
+  if(mode==='offline'){
+    const data = JSON.parse(localStorage.getItem('leaderboard')||'[]');
+    data.push({name,score}); data.sort((a,b)=>b.score-a.score);
+    localStorage.setItem('leaderboard',JSON.stringify(data));
+    showLeaderboard(data);
+  } else {
+    alert('Online mode uses Firebase. Add your Firebase config to enable multiplayer leaderboard & chat.');
+  }
+}
+function showLeaderboard(data){
+  document.querySelector('.quiz-box').style.display='none';
+  const lb=document.getElementById('leaderboard'); const list=document.getElementById('leaderboardList');
+  list.innerHTML=''; data.slice(0,10).forEach(p=>{ const li=document.createElement('li'); li.innerText=`${p.name} – ${p.score}/30`; list.appendChild(li); });
+  lb.style.display='block';
+}
+
+/*************** MODE & SAFE CHAT ***************/
+document.querySelectorAll('input[name="mode"]').forEach(r=>{
+  r.onchange=()=>{
+    mode=r.value;
+    document.getElementById('chat').style.display = mode==='online'?'block':'none';
+  };
+});
+
+// Simple safe chat (offline demo). For online, connect to Firebase Realtime DB and filter words server-side.
+const banned = ['bad','ugly','stupid'];
+const chatList=document.getElementById('chatList');
+document.getElementById('chatSend').onclick=()=>{
+  const inp=document.getElementById('chatInput'); let msg=inp.value.trim(); if(!msg) return;
+  const low=msg.toLowerCase(); if(banned.some(w=>low.includes(w))){ alert('Message blocked (unsafe).'); return; }
+  const li=document.createElement('li'); li.innerText=msg; chatList.appendChild(li); inp.value='';
+};
+
+/*************** START ***************/
+loadQuestion();
+</script>
+</body>
+</html>
